@@ -1,0 +1,7 @@
+# Inspect parsed fields and raw JSON in the isolated staging index
+index=b2b_test sourcetype="_json"
+| table _time, host, source, action, actor_id, org_id, outcome, src_ip, city, country, _raw
+
+# Summarize failed vs. successful logins by country and source IP
+index=b2b_test sourcetype="_json"
+| stats count by action, outcome, country, src_ip
