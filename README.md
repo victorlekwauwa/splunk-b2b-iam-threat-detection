@@ -3,7 +3,7 @@
 ## Project Overview
 This project demonstrates an end-to-end, pre-production SIEM log ingestion and threat detection pipeline built on Splunk Enterprise (Ubuntu Linux). Designed to monitor a multi-tenant B2B Identity and Access Management (IAM) application, the architecture ingests structured JSON telemetry over HTTPS via Splunk's HTTP Event Collector (HEC) and applies SPL (Search Processing Language) correlation rules to detect authentication abuse, privilege escalation, and cross-tenant isolation breaches.
 
-![Project Architecture](docs/architecture.png)
+![Project Architecture](docs/2nd%20upate%20on%20as-is%20b2b.png)
 
 ### Project Phases
 * **Phase 1 (Completed):** B2B IAM Threat Detection Pipeline via Splunk HTTP Event Collector (HEC) (documented below)
