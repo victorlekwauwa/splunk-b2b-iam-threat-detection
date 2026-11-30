@@ -6,9 +6,9 @@ This project demonstrates an end-to-end, pre-production SIEM log ingestion and t
 ![Project Architecture](docs/architecture.png)
 
 ### Project Phases
-- **Phase 1:** B2B IAM Threat Detection Pipeline via Splunk HTTP Event Collector (HEC) *(documented below)*
-- **Phase 2:** [Windows Endpoint Telemetry to Linux Wazuh Manager (Manager-Only)](./phase-2-wazuh-agent-manager/README.md)
-- **Phase 3:** Splunk Enterprise Indexing, Correlation & SOC Dashboards *(Next)*
+* **Phase 1 (Completed):** B2B IAM Threat Detection Pipeline via Splunk HTTP Event Collector (HEC) (documented below)
+* **Phase 2 (Completed):** Windows Endpoint Telemetry to Linux Wazuh Manager (`1514`/`1515`) with alerts forwarded to Splunk Enterprise
+* **Phase 3 (Completed):** Cloudflare Tunnel (`cloudflared`) HEC Ingress, `b2b_test` Staging Index & Test Scripts ([`phase-3-cloudflare-tunnel-hec/`](./phase-3-cloudflare-tunnel-hec/))
 
 ## Architecture & Security Controls
 - **SIEM Platform:** Splunk Enterprise deployed on Ubuntu Linux.
