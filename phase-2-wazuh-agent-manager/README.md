@@ -6,7 +6,7 @@ This home lab spans three phases:
 - **Phase 2 (Current):** Endpoint telemetry collection from a Windows workstation (`<WINDOWS-ENDPOINT-IP>`) into a Wazuh Manager (`v4.14.10`) running on Linux (`<WAZUH-MANAGER-IP>`).
 - **Phase 3 (Next):** Forwarding Wazuh alerts (`/var/ossec/logs/alerts/alerts.json`) into **Splunk Enterprise** on Linux for centralized indexing, correlation, incident runbooks, and dashboards.
 
-![Project Architecture](/docs/architecture.png)
+![Project Architecture](../docs/2nd%20upate%20on%20as-is%20b2b.png)
 
 ## Why Manager-Only (No Local Indexer or Dashboard in Phase 2)
 - **Resource conservation:** Avoids running heavy local indexer and dashboard daemons alongside the Wazuh Manager on the Linux host.
