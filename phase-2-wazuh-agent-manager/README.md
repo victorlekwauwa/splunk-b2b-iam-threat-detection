@@ -1,24 +1,24 @@
-# Phase 2: Windows Endpoint Telemetry to Linux Wazuh Manager (Manager-Only)
+# Phase 2: Windows Endpoint Telemetry to Linux Wazuh Manager & Splunk Visualization
 
 ## Architecture Overview
-This home lab spans three phases:
+This home lab spans three stages:
 - **Phase 1 (Completed):** B2B IAM threat monitoring and correlation in Splunk using HTTP Event Collector (HEC), `curl` attack simulations (brute-force, privilege escalation, and cross-tenant access), and Splunk dashboards.
-- **Phase 2 (Current):** Endpoint telemetry collection from a Windows workstation (`<WINDOWS-ENDPOINT-IP>`) into a Wazuh Manager (`v4.14.10`) running on Linux (`<WAZUH-MANAGER-IP>`).
-- **Phase 3 (Next):** Forwarding Wazuh alerts (`/var/ossec/logs/alerts/alerts.json`) into **Splunk Enterprise** on Linux for centralized indexing, correlation, incident runbooks, and dashboards.
+- **Phase 2 (Wazuh & Splunk Telemetry):** Endpoint telemetry collection from `<WINDOWS-AGENT>` into a Wazuh Manager (`v4.14.10`) running on a Linux lab host, followed by JSON alert ingestion into **Splunk Enterprise** (`wazuh_alerts`) and dashboard visualization (`victorwindow`).
+- **Phase 3 (Completed — Cloudflare Tunnel & B2B Log Ingestion):** Configured a **Cloudflare Tunnel** (`cloudflared`) to route external/B2B telemetry securely into the Splunk HTTP Event Collector (HEC) pipeline (`b2b_iam` and `b2b_test` indexes) without opening inbound firewall ports on the lab host.
 
-![Project Architecture](../docs/2nd%20upate%20on%20as-is%20b2b.png)
+![Lab Architecture Overview](../docs/2nd%20upate%20on%20as-is%20b2b.png)
 
-## Why Manager-Only (No Local Indexer or Dashboard in Phase 2)
-- **Resource conservation:** Avoids running heavy local indexer and dashboard daemons alongside the Wazuh Manager on the Linux host.
-- **Clear separation of responsibilities:** Wazuh Manager handles agent enrollment, rule evaluation, and alert generation into `/var/ossec/logs/alerts/alerts.json`, while **Splunk Enterprise** serves as the centralized indexer and visualization platform in Phase 3.
+## Why Manager-Only Wazuh First (No Local Indexer or Dashboard)
+- **Resource conservation:** Avoids running heavy local Wazuh indexer and dashboard daemons alongside the Wazuh Manager on the Linux host.
+- **Clear separation of responsibilities:** Wazuh Manager handles agent enrollment, rule evaluation, and alert generation into `/var/ossec/logs/alerts/alerts.json`, while **Splunk Enterprise** handles centralized indexing, correlation, and visualization alongside the Phase 3 Cloudflare Tunnel B2B ingestion path.
 
 ---
 
 ## Step-by-Step Build, Errors Hit & Resolutions
 
 ### 1. Deploy Wazuh Manager (Linux) & Wazuh Agent (Windows)
-- Installed **Wazuh Manager** (`v4.14.10`) on Linux (`<WAZUH-MANAGER-IP>`).
-- Installed and enrolled the **Wazuh Agent** (`<WINDOWS-AGENT>`, ID `001`, IP `<WINDOWS-ENDPOINT-IP>`) on Windows to communicate with the manager over ports `1514` (event telemetry) and `1515` (agent enrollment).
+- Installed **Wazuh Manager** (`v4.14.10`) on a Linux lab host.
+- Installed and enrolled the **Wazuh Agent** (`<WINDOWS-AGENT>`, ID `001`) on a Windows endpoint over the Wazuh agent communication and enrollment channels.
 
 ---
 
@@ -30,8 +30,8 @@ This home lab spans three phases:
 
 ---
 
-### 3. Error & Fix: `indexer-connector` & `InventoryHarvesterFacade` Retry Warnings (Port `9200`)
-- **Symptom / Error:** Even without a local Wazuh Indexer installed (since Splunk handles indexing in Phase 3), `ossec.log` logged `indexer-connector` and `InventoryHarvesterFacade` connection retry warnings on startup while attempting to reach `127.0.0.1:9200`.
+### 3. Error & Fix: `indexer-connector` & `InventoryHarvesterFacade` Retry Warnings
+- **Symptom / Error:** Without a local Wazuh Indexer installed, `ossec.log` logged `indexer-connector` and `InventoryHarvesterFacade` connection retry warnings on startup while attempting to reach a local indexer endpoint.
 - **Resolution & Commands:** Disabled the `<indexer>` block (`<enabled>no</enabled>`) inside `/var/ossec/etc/ossec.conf`, verified the configuration lines, and restarted Wazuh Manager:
 
 ```bash
@@ -43,23 +43,65 @@ sudo /var/ossec/bin/wazuh-control restart
 ---
 
 ### 4. Verification: Active Agent Status & Clean Manager Logs
-Confirmed that the local server (`000`) and Windows endpoint (`001`) were actively connected and that File Integrity Monitoring (FIM), Security Configuration Assessment (SCA), and rootcheck scans ran without `wazuh-db` or `dbsync` errors:
+Confirmed that the local manager (`000`) and Windows endpoint (`<WINDOWS-AGENT>`, `001`) were actively connected and that File Integrity Monitoring (FIM), Security Configuration Assessment (SCA), and rootcheck scans ran without `wazuh-db` or `dbsync` errors:
 
 ```bash
+sudo systemctl status wazuh-manager
 sudo /var/ossec/bin/agent_control -l
 sudo tail -n 15 /var/ossec/logs/ossec.log
 ```
 
-**Verified Output:**
-- `ID: 000, Name: <LINUX-MANAGER-HOST> (server), IP: 127.0.0.1, Active/Local`
-- `ID: 001, Name: <WINDOWS-AGENT>, IP: any, Active`
+*(Documented via CLI commands and summary rather than raw terminal screenshots or IP/host output to protect lab privacy.)*
 
 ---
 
-### 5. Verification: Live JSON Alert Generation (`alerts.json`)
-Verified that `/var/ossec/logs/alerts/alerts.json` exists with a non-zero file size and actively writes structured JSON alerts ready for **Phase 3** ingestion into Splunk Enterprise:
+### 5. Verification: Live JSON Alert Generation (`alerts.json`) & Splunk Permissions
+Verified that `/var/ossec/logs/alerts/alerts.json` exists with active JSON alerts and granted the `splunk` account group read access via the `wazuh` group:
 
 ```bash
+sudo usermod -aG wazuh splunk
+ls -ld /var/ossec/logs /var/ossec/logs/alerts
 sudo ls -lh /var/ossec/logs/alerts/
 sudo tail -n 2 /var/ossec/logs/alerts/alerts.json
 ```
+
+---
+
+### 6. Splunk Ingestion (`wazuh_alerts`) & Rule Verification
+- Indexed `/var/ossec/logs/alerts/alerts.json` into `wazuh_alerts` with `sourcetype=_json` and verified endpoint rule counts in Splunk Search:
+
+```spl
+index="wazuh_alerts" agent.name="Victorwindows" | stats count by "rule.level" "rule.description" | sort - count
+```
+
+---
+
+### 7. Severity Normalization (`Low` / `Medium` / `High` / `Severe`)
+- Mapped `rule.level` into `Low` (`<=6`), `Medium` (`7`–`9`), `High` (`10`–`11`), and `Severe` (`>=12`) tiers using `eval` and `case(...)`:
+
+```spl
+index="wazuh_alerts" agent.name="Victorwindows" | eval severity=case('rule.level'<=6, "Low", 'rule.level'<=9, "Medium", 'rule.level'<=11, "High", 'rule.level'>=12, "Severe", true(), "Unknown") | stats count by severity "rule.description" | sort - count
+```
+
+---
+
+### 8. Dashboard Visualization (`victorwindow`)
+- Removed a stale empty panel on `victorwindow` and saved five active panels: **Wazuh Windows Rules**, **Wazuh Windows Rules by Severity**, **Alerts Over Time by Severity**, **Top Windows Event IDs**, and **High-Severity Alerts Detail**:
+
+```spl
+index="wazuh_alerts" agent.name="Victorwindows" | eval severity=case('rule.level'<=6, "Low", 'rule.level'<=9, "Medium", 'rule.level'<=11, "High", 'rule.level'>=12, "Severe", true(), "Unknown") | timechart span=1h count by severity
+```
+
+```spl
+index="wazuh_alerts" agent.name="Victorwindows" "data.win.system.eventID"=* | top limit=10 "data.win.system.eventID"
+```
+
+```spl
+index="wazuh_alerts" agent.name="Victorwindows" "rule.level">=5 | table _time "rule.level" "rule.description" "data.win.system.eventID" "data.win.system.computer"
+```
+
+---
+
+### 9. Phase 3 Integration: Cloudflare Tunnel & B2B Log Ingestion
+- Connected external B2B authentication and security event traffic into Splunk via a **Cloudflare Tunnel** (`cloudflared`) backed by Splunk HTTP Event Collector (HEC), keeping inbound router/firewall ports closed on the lab host.
+- Routed B2B events into dedicated indexes (`b2b_iam` and `b2b_test`) alongside local Wazuh endpoint telemetry in `wazuh_alerts` for unified SIEM monitoring and investigation.
