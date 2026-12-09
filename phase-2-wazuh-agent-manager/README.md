@@ -111,3 +111,8 @@ index="wazuh_alerts" agent.name="Victorwindows" "rule.level">=5 | table _time "r
 ### 9. Phase 3 Integration: Cloudflare Tunnel & B2B Log Ingestion
 - Connected external B2B authentication and security event traffic into Splunk via a **Cloudflare Tunnel** (`cloudflared`) backed by Splunk HTTP Event Collector (HEC), keeping inbound router/firewall ports closed on the lab host.
 - Routed B2B events into dedicated indexes (`b2b_iam` and `b2b_test`) alongside local Wazuh endpoint telemetry in `wazuh_alerts` for unified SIEM monitoring and investigation.
+
+
+### 10. Future Roadmap (Planned AI Rule Automation)
+- **Scheduled & Rule-Driven Detection:** Configure repeatable detection rules across `wazuh_alerts`, `b2b_iam`, and `b2b_test`—similar in workflow to KQL scheduled analytics rules—to flag suspicious authentication, privilege escalation, and endpoint events automatically.
+- **AI-Assisted Triage & Response:** Layer AI automation on top of triggered rules in a future stage to summarize alert context, enrich indicators, and assist with SOC triage workflows.
