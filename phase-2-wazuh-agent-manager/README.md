@@ -74,6 +74,8 @@ sudo tail -n 2 /var/ossec/logs/alerts/alerts.json
 index="wazuh_alerts" agent.name="Victorwindows" | stats count by "rule.level" "rule.description" | sort - count
 ```
 
+![Wazuh Rules Breakdown](01-search-rules.png)
+
 ---
 
 ### 7. Severity Normalization (`Low` / `Medium` / `High` / `Severe`)
@@ -82,6 +84,8 @@ index="wazuh_alerts" agent.name="Victorwindows" | stats count by "rule.level" "r
 ```spl
 index="wazuh_alerts" agent.name="Victorwindows" | eval severity=case('rule.level'<=6, "Low", 'rule.level'<=9, "Medium", 'rule.level'<=11, "High", 'rule.level'>=12, "Severe", true(), "Unknown") | stats count by severity "rule.description" | sort - count
 ```
+
+![Severity Mapping Query Output](02-severity-eval.png)
 
 ---
 
@@ -99,6 +103,8 @@ index="wazuh_alerts" agent.name="Victorwindows" "data.win.system.eventID"=* | to
 ```spl
 index="wazuh_alerts" agent.name="Victorwindows" "rule.level">=5 | table _time "rule.level" "rule.description" "data.win.system.eventID" "data.win.system.computer"
 ```
+
+![Final victorwindow Dashboard](03-dashboard-overview.png)
 
 ---
 
