@@ -1,6 +1,6 @@
 # AI SOC Level 1 Triage Playbook (Read-Only)
 
-Author: Victor Lekwauwa — Associate Security Analyst, Sarva Tech; CompTIA Security+ CE
+Author: Victor Lekwauwa — CompTIA Security+ CE
 Repo: splunk-b2b-iam-threat-detection
 
 ## Rules
